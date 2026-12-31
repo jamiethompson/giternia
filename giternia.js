@@ -1,3 +1,5 @@
+import { createBrowserToken, isBrowserToken, openBrowserToken } from "./browser-token.js";
+
 const initialColor = "#C4D298";
 const palette = [initialColor, "#D59B79", "#9CA9D4", "#DEC078", "#91BFAF", "#C393AC", "#ABABC0"];
 const storageKey = "giternia.preview.color";
@@ -9,6 +11,9 @@ const settings = element("settings");
 const repositoryInput = element("repository");
 const branchInput = element("branch");
 const tokenInput = element("token");
+const connectButton = element("connect");
+const reusableToken = element("reusable-token");
+const connectionFeedback = element("connection-feedback");
 const refreshButton = element("refresh");
 const status = element("status");
 const mode = element("mode");
@@ -22,6 +27,7 @@ try {
 
 let connection = null;
 let pollTimer;
+let activeSubmission;
 
 function normalizeColor(value) {
   return typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value) ? value.toUpperCase() : null;
@@ -77,7 +83,7 @@ function connect(repository, branch, token = "") {
   };
   status.textContent = "Reading world.json…";
   render();
-  void refresh();
+  return refresh();
 }
 
 class GitHubError extends Error {
@@ -275,22 +281,58 @@ function setViewerUrl(repository, branch) {
   window.history.replaceState(null, "", url);
 }
 
+function showConnectionFeedback(message = "") {
+  connectionFeedback.textContent = message;
+  connectionFeedback.hidden = !message;
+}
+
 square.addEventListener("click", changeColor);
 refreshButton.addEventListener("click", refresh);
 element("open-settings").addEventListener("click", () => {
   repositoryInput.value = connection?.repository ?? defaultRepository;
   branchInput.value = connection?.branch ?? defaultBranch;
+  activeSubmission = null;
   tokenInput.value = "";
+  reusableToken.value = "";
+  connectButton.disabled = false;
+  element("connection-fields").hidden = false;
+  element("token-result").hidden = true;
+  showConnectionFeedback();
   repositoryInput.setCustomValidity("");
   element("disconnect").hidden = !connection;
   settings.showModal();
   (connection ? tokenInput : repositoryInput).focus();
 });
-element("close-settings").addEventListener("click", () => settings.close());
-settings.addEventListener("close", () => { tokenInput.value = ""; });
-repositoryInput.addEventListener("input", () => repositoryInput.setCustomValidity(""));
-element("connection").addEventListener("submit", (event) => {
+function closeSettings() {
+  activeSubmission = null;
+  tokenInput.value = "";
+  reusableToken.value = "";
+  settings.close();
+}
+
+element("close-settings").addEventListener("click", closeSettings);
+settings.addEventListener("cancel", (event) => {
   event.preventDefault();
+  closeSettings();
+});
+element("done").addEventListener("click", closeSettings);
+element("copy-token").addEventListener("click", async () => {
+  const value = reusableToken.value;
+  try {
+    await navigator.clipboard.writeText(value);
+    if (settings.open && reusableToken.value === value) showConnectionFeedback("Reusable token copied.");
+  } catch {
+    if (!settings.open || reusableToken.value !== value) return;
+    reusableToken.focus();
+    reusableToken.select();
+    showConnectionFeedback("Token selected. Use your browser’s copy command.");
+  }
+});
+
+repositoryInput.addEventListener("input", () => repositoryInput.setCustomValidity(""));
+element("connection").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (connectButton.disabled || element("connection-fields").hidden) return;
   const repository = parseRepository(repositoryInput.value);
   if (!repository) {
     repositoryInput.setCustomValidity("Enter a repository as owner/name.");
@@ -298,17 +340,73 @@ element("connection").addEventListener("submit", (event) => {
     return;
   }
   const branch = branchInput.value.trim() || defaultBranch;
-  const token = tokenInput.value.trim();
-  tokenInput.value = "";
-  setViewerUrl(repository, branch);
-  settings.close();
-  connect(repository, branch, token);
+  const value = tokenInput.value.trim();
+  const reusing = isBrowserToken(value);
+  const submission = {};
+  const stillOpen = () => settings.open && activeSubmission === submission;
+  activeSubmission = submission;
+  connectButton.disabled = true;
+  showConnectionFeedback(reusing ? "Opening reusable token…" : "Connecting to GitHub…");
+
+  try {
+    let token = value;
+    if (reusing) {
+      try {
+        token = await openBrowserToken(value, repository);
+      } catch {
+        if (stillOpen()) {
+          showConnectionFeedback("Couldn’t open this reusable token. Check the token, repository, and browser profile, or use a GitHub token.");
+          tokenInput.focus();
+        }
+        return;
+      }
+    }
+    if (!stillOpen()) return;
+    tokenInput.value = "";
+    setViewerUrl(repository, branch);
+    const refreshed = connect(repository, branch, token);
+    const current = connection;
+    if (!token) {
+      closeSettings();
+      return;
+    }
+
+    await refreshed;
+    if (!stillOpen()) return;
+    if (current.error) {
+      showConnectionFeedback(failureMessage(current.error, false));
+      return;
+    }
+    if (reusing) {
+      closeSettings();
+      return;
+    }
+
+    let wrapped;
+    try {
+      wrapped = await createBrowserToken(token, repository);
+    } catch {
+      if (stillOpen()) showConnectionFeedback("Connected to GitHub. This browser couldn’t create a reusable token.");
+      return;
+    }
+    if (!stillOpen()) return;
+    reusableToken.value = wrapped;
+    element("connection-fields").hidden = true;
+    element("token-result").hidden = false;
+    showConnectionFeedback();
+    element("copy-token").focus();
+  } finally {
+    if (stillOpen()) {
+      activeSubmission = null;
+      connectButton.disabled = false;
+    }
+  }
 });
 element("disconnect").addEventListener("click", () => {
   clearTimeout(pollTimer);
   connection = null;
   setViewerUrl(null);
-  settings.close();
+  closeSettings();
   status.textContent = "Changes stay in this browser and sync across its tabs.";
   render();
 });
@@ -332,5 +430,5 @@ if (query.get("preview") === "1") {
   render();
 } else {
   const branch = query.get("branch")?.trim() || (customRepository ? "main" : defaultBranch);
-  connect(customRepository ?? defaultRepository, branch);
+  void connect(customRepository ?? defaultRepository, branch);
 }

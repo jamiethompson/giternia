@@ -6,7 +6,7 @@
     <meta name="color-scheme" content="dark">
     <title>Giternia</title>
     <link rel="stylesheet" href="./styles.css">
-    <script src="./giternia.js" type="module"></script>
+    <script src="./giternia.js?v=2" type="module"></script>
   </head>
   <body>
     <header class="bar">
@@ -42,18 +42,30 @@
           <h2 id="settings-title">GitHub connection</h2>
           <button class="outline close" id="close-settings" type="button" aria-label="Close">×</button>
         </div>
-        <p>Giternia reads and saves <code>world.json</code> on the branch you choose.</p>
-        <label for="repository">Repository</label>
-        <input id="repository" placeholder="owner/giternia-world" autocapitalize="none" spellcheck="false" required>
-        <label for="branch">Branch</label>
-        <input id="branch" value="main" autocapitalize="none" spellcheck="false" required>
-        <label for="token">GitHub write token <small>optional</small></label>
-        <input id="token" type="password" autocomplete="off" spellcheck="false" aria-describedby="token-help">
-        <p id="token-help">Leave blank to watch a public repository. To edit, use a token with Contents write access to this repository. Giternia forgets it when you reload.</p>
-        <div class="dialog-actions">
-          <button class="text-button" id="disconnect" type="button" hidden>Use local preview</button>
-          <button class="primary" type="submit">Connect</button>
+        <div id="connection-fields">
+          <p>Giternia reads and saves <code>world.json</code> on the branch you choose.</p>
+          <label for="repository">Repository</label>
+          <input id="repository" placeholder="owner/giternia-world" autocapitalize="none" spellcheck="false" required>
+          <label for="branch">Branch</label>
+          <input id="branch" value="main" autocapitalize="none" spellcheck="false" required>
+          <label for="token">GitHub write token <small>optional</small></label>
+          <input id="token" type="password" autocomplete="off" spellcheck="false" maxlength="2048" aria-describedby="token-help">
+          <p id="token-help">Paste a GitHub token with Contents write access or a reusable token from this browser. Leave blank to watch.</p>
+          <div class="dialog-actions">
+            <button class="text-button" id="disconnect" type="button" hidden>Use local preview</button>
+            <button class="primary" id="connect" type="submit">Connect</button>
+          </div>
         </div>
+        <div id="token-result" hidden>
+          <label for="reusable-token">Reusable token</label>
+          <input id="reusable-token" type="text" readonly spellcheck="false" aria-describedby="reusable-help">
+          <p id="reusable-help">Save this and paste it into the token field next time. It works in this browser profile. Clearing Giternia’s site data removes the key.</p>
+          <div class="dialog-actions">
+            <button class="outline" id="copy-token" type="button">Copy token</button>
+            <button class="primary" id="done" type="button">Done</button>
+          </div>
+        </div>
+        <p id="connection-feedback" role="status" hidden></p>
       </form>
     </dialog>
   </body>
