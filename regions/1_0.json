@@ -1,1 +1,1 @@
-[{"i":10,"j":2,"kind":"flowers"}]
+[{"i":10,"j":2,"kind":"flowers"},{"i":8,"j":1,"kind":"erase"},{"i":8,"j":-1,"kind":"erase"},{"i":8,"j":0,"kind":"erase"}]
