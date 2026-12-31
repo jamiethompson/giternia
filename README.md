@@ -13,11 +13,11 @@ Enter a name to generate a character, roll the dice for a suggestion, or pick so
 
 ## How the world persists
 
-GitHub Pages serves the game from `main`. The browser draws the landscape from a fixed seed. [world.json](https://github.com/jamiethompson/giternia/blob/world/world.json) on the `world` branch stores characters and edited tiles. The first save of an older, color-only world retains the square’s color.
+GitHub Pages serves the game from `main`. The browser draws the landscape from a fixed seed. The [world branch](https://github.com/jamiethompson/giternia/tree/world) holds metadata in `world.json`, one file per name under `characters/`, and edited tiles in 16×16 regions under `regions/`. The original square’s color remains in the metadata. Older single-file worlds still load.
 
 Play updates the screen immediately. Each tab batches the latest position per character and the final edit per tile. Automatic saves target 1.2 seconds of idle time or 6 seconds of continuous play, with at least 5 seconds between routine writes. The browser also attempts a save when the tab is hidden. Unsent actions stay in tab storage across reloads until GitHub confirms them.
 
-Each save sends a commit through the GitHub Contents API. If another player committed first, Giternia reads the new file and replays the batch. Separate edits coexist. For competing edits to one tile or moves of one character, the last successful write wins. An active connected tab checks for changes about every 15 seconds when idle. Visitors without write access check about once a minute and play in their own tab.
+Each changed file in a batch gets its own commit through the GitHub Contents API. If another player committed first, Giternia reads the new file and replays the batch. Separate edits coexist. For competing edits to one tile or moves of one character, the last successful write wins. An active connected tab checks nearby characters roughly every 3 seconds, the current region every 10 seconds, neighboring regions every 30 seconds, the roster every minute and metadata every 5 minutes. The camera and player both determine which regions are nearby. Distant terrain stays cached until approached. The roster check also catches changes to distant characters. Visits without write access use slower polling and keep edits in the tab. Separate files can still race to update the branch. A batch spanning multiple files can become visible in stages.
 
 The game has no player accounts or ownership checks. A GitHub credential controls writes to the repository. A reusable token carries the same permissions as the original token. Any credential served with a public site is available to visitors. Displaying settings in uppercase leaves their actual values intact.
 

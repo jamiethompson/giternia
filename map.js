@@ -591,3 +591,9 @@ function controls() {
   window.addEventListener('keyup', (e) => keys.delete(direction(e)));
   window.addEventListener('blur', settle);
 }
+
+export function focusCells() {
+  const cells=[tileAt(camera.x,camera.y)];
+  if(active)cells.push({i:active.i,j:active.j});
+  return cells;
+}

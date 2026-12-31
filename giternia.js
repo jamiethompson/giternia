@@ -1,5 +1,17 @@
+import { Shards } from './shards.js';
 import { createReusableToken, isReusableToken, openReusableToken } from './browser-token.js?v=2';
-import { initMap, avatar, preview, spawn, enter, leave, setWorld, settle, setSoundIcon } from './map.js';
+import {
+  focusCells,
+  initMap,
+  avatar,
+  preview,
+  spawn,
+  enter,
+  leave,
+  setWorld,
+  settle,
+  setSoundIcon,
+} from './map.js?v=2';
 import {
   Batch,
   nameInput,
@@ -170,7 +182,7 @@ function change(event) {
   if (!current.token) return;
   rememberPending(current);
   if (!current.error) updateStatus('Saving…', 'busy');
-  schedulePoll(current);
+  if (!current.storage || document.hidden || !current.token) schedulePoll(current);
 }
 
 // Keep unsent actions across a reload of this tab. This journal never contains credentials.
@@ -211,7 +223,7 @@ function connect(repository, branch, token = '') {
     branch,
     token,
     contentsUrl,
-    historyUrl: repositoryUrl + '/commits/' + encodeURIComponent(branch) + '/world.json',
+    historyUrl: repositoryUrl + '/commits/' + encodeURIComponent(branch),
     snapshot: null,
     pending: new Batch(),
     lastWrite: 0,
@@ -276,7 +288,15 @@ async function readWorld(current, force = false) {
   if (response.status === 304) return;
   const file = await response.json();
   const bytes = Uint8Array.from(atob(file.content), (c) => c.charCodeAt(0));
-  const data = parseWorld(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)));
+  const raw = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+  if (raw.version === 2) {
+    const storage = new Shards(current, github);
+    storage.store('world.json', raw, file.sha, response.headers.get('etag'));
+    current.persist = () => rememberPending(current);
+    current.storage = storage;
+    return storage.poll(focusCells, false);
+  }
+  const data = parseWorld(raw);
   if (!file.sha) throw new Error('Invalid world file');
   current.snapshot = { data, sha: file.sha };
   current.etag = response.headers.get('etag');
@@ -309,6 +329,7 @@ async function save(current) {
       if (error.status !== 409 || attempt === 2) throw error;
       await new Promise((resolve) => setTimeout(resolve, 1050 + Math.random() * 450));
       await readWorld(current, true);
+      if (current.storage) return current.storage.save(events);
     }
   }
 }
@@ -319,13 +340,14 @@ function schedulePoll(current) {
   const saving = current.token && current.pending.length > 0;
   if (document.hidden && !saving) return;
   let delay = current.token ? 15000 : 65000;
-  if (saving) delay = current.pending.dueAt(current.lastWrite) - Date.now();
+  if (current.storage && current.token) delay = 1000;
+  if (saving) delay = Math.min(delay, current.pending.dueAt(current.lastWrite) - Date.now());
   if (current.error) delay = current.nextRetry - Date.now();
   delay = Math.max(delay, current.retryAt - Date.now());
-  pollTimer = setTimeout(refresh, delay);
+  pollTimer = setTimeout(() => refresh(false), delay);
 }
 
-async function refresh() {
+async function refresh(manual = true) {
   const current = connection;
   if (!current || current.busy || Date.now() < current.retryAt) return;
   clearTimeout(pollTimer);
@@ -333,8 +355,18 @@ async function refresh() {
   refreshButton.disabled = true;
   const was = current.snapshot;
   try {
-    if (!current.snapshot || !current.pending.length || !current.token || current.error) await readWorld(current);
-    if (current.pending.length && current.token) await save(current);
+    if (current.storage) {
+      if (!document.hidden || !current.snapshot) await current.storage.poll(focusCells, manual === true);
+    } else if (!current.snapshot || !current.pending.length || !current.token || current.error)
+      await readWorld(current);
+    if (
+      current.pending.length &&
+      current.token &&
+      (manual || Date.now() >= current.pending.dueAt(current.lastWrite))
+    ) {
+      if (current.storage) await current.storage.save(current.pending.events);
+      else await save(current);
+    }
     if (current !== connection) return;
     current.error = null;
     current.retryAt = 0;
@@ -410,7 +442,7 @@ function showConnectionFeedback(message = '') {
   connectionFeedback.hidden = !message;
 }
 
-refreshButton.addEventListener('click', refresh);
+refreshButton.addEventListener('click', () => refresh());
 element('open-settings').addEventListener('click', () => {
   settle();
   repositoryInput.value = connection?.repository ?? defaultRepository;
