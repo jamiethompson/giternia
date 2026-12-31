@@ -1,4 +1,4 @@
-import { createBrowserToken, isBrowserToken, openBrowserToken } from "./browser-token.js";
+import { createReusableToken, isReusableToken, openReusableToken } from "./browser-token.js?v=2";
 
 const initialColor = "#C4D298";
 const palette = [initialColor, "#D59B79", "#9CA9D4", "#DEC078", "#91BFAF", "#C393AC", "#ABABC0"];
@@ -341,7 +341,7 @@ element("connection").addEventListener("submit", async (event) => {
   }
   const branch = branchInput.value.trim() || defaultBranch;
   const value = tokenInput.value.trim();
-  const reusing = isBrowserToken(value);
+  const reusing = isReusableToken(value);
   const submission = {};
   const stillOpen = () => settings.open && activeSubmission === submission;
   activeSubmission = submission;
@@ -350,12 +350,18 @@ element("connection").addEventListener("submit", async (event) => {
 
   try {
     let token = value;
+    let offerCopy = !reusing;
     if (reusing) {
       try {
-        token = await openBrowserToken(value, repository);
+        const opened = await openReusableToken(value, repository);
+        token = opened.token;
+        offerCopy = opened.legacy;
       } catch {
         if (stillOpen()) {
-          showConnectionFeedback("Couldn’t open this reusable token. Check the token, repository, and browser profile, or use a GitHub token.");
+          const message = value.startsWith("giternia.v1.")
+            ? "Couldn’t open this older token. Try the browser profile where you made it, or use your GitHub token."
+            : "Couldn’t open this reusable token. Check the token and repository, or use your GitHub token.";
+          showConnectionFeedback(message);
           tokenInput.focus();
         }
         return;
@@ -377,16 +383,16 @@ element("connection").addEventListener("submit", async (event) => {
       showConnectionFeedback(failureMessage(current.error, false));
       return;
     }
-    if (reusing) {
+    if (!offerCopy) {
       closeSettings();
       return;
     }
 
     let wrapped;
     try {
-      wrapped = await createBrowserToken(token, repository);
+      wrapped = createReusableToken(token, repository);
     } catch {
-      if (stillOpen()) showConnectionFeedback("Connected to GitHub. This browser couldn’t create a reusable token.");
+      if (stillOpen()) showConnectionFeedback("Connected to GitHub. Couldn’t create a reusable token.");
       return;
     }
     if (!stillOpen()) return;

@@ -6,7 +6,7 @@
     <meta name="color-scheme" content="dark">
     <title>Giternia</title>
     <link rel="stylesheet" href="./styles.css">
-    <script src="./giternia.js?v=2" type="module"></script>
+    <script src="./giternia.js?v=3" type="module"></script>
   </head>
   <body>
     <header class="bar">
@@ -50,7 +50,7 @@
           <input id="branch" value="main" autocapitalize="none" spellcheck="false" required>
           <label for="token">GitHub write token <small>optional</small></label>
           <input id="token" type="password" autocomplete="off" spellcheck="false" maxlength="2048" aria-describedby="token-help">
-          <p id="token-help">Paste a GitHub token with Contents write access or a reusable token from this browser. Leave blank to watch.</p>
+          <p id="token-help">Paste a GitHub token with Contents write access or a reusable token. Leave blank to watch.</p>
           <div class="dialog-actions">
             <button class="text-button" id="disconnect" type="button" hidden>Use local preview</button>
             <button class="primary" id="connect" type="submit">Connect</button>
@@ -59,7 +59,7 @@
         <div id="token-result" hidden>
           <label for="reusable-token">Reusable token</label>
           <input id="reusable-token" type="text" readonly spellcheck="false" aria-describedby="reusable-help">
-          <p id="reusable-help">Save this and paste it into the token field next time. It works in this browser profile. Clearing Giternia’s site data removes the key.</p>
+          <p id="reusable-help">Paste this into Giternia on any browser or device. Keep it private. It grants the same access as your GitHub token.</p>
           <div class="dialog-actions">
             <button class="outline" id="copy-token" type="button">Copy token</button>
             <button class="primary" id="done" type="button">Done</button>
