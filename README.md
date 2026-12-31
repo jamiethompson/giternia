@@ -6,7 +6,7 @@ One square. Each save is a Git commit.
 
 Anyone can watch. To edit, choose **Enable editing** and enter a [fine-grained GitHub token](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens#creating-a-fine-grained-personal-access-token) for this repository with **Contents: Read and write**. The app keeps the token in memory until you reload or change the connection.
 
-Clicking the square commits the new color. Watchers can use **Refresh** to see it immediately or wait for the next poll. **History** opens the world’s commit log.
+Clicking the square commits the new color. Watchers can use **Refresh** to check for updates or wait for the next poll. GitHub can cache public reads for up to a minute. **History** opens the world’s commit log.
 
 ## Run locally
 
