@@ -456,8 +456,6 @@ async function start() {
   const customRepository = parseRepository(query.get("repo") ?? "");
   const repository = customRepository ?? defaultRepository;
   const branch = query.get("branch")?.trim() || (customRepository ? "main" : defaultBranch);
-  const local = ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname);
-  return connect(repository, branch);
 
   let token = "";
   let warning = "";
