@@ -1,56 +1,126 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="color-scheme" content="dark">
-    <title>Giternia</title>
-    <link rel="stylesheet" href="./styles.css">
-    <script src="./giternia.js?v=3" type="module"></script>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#173837" />
+    <title>GITERNIA</title>
+    <link rel="stylesheet" href="./styles.css?v=map1" />
+    <script src="./giternia.js?v=map1" type="module"></script>
   </head>
   <body>
-    <header class="bar">
-      <div class="mode"><span class="indicator" aria-hidden="true"></span><span id="mode">Local preview</span></div>
-      <button class="outline" id="open-settings" type="button">Connect GitHub <span aria-hidden="true">↗</span></button>
-    </header>
-
-    <main>
-      <h1>Giternia</h1>
-      <div class="stage">
-        <div class="frame">
-          <button id="square" type="button" aria-describedby="hint" aria-label="Change the square’s color"></button>
-        </div>
+    <main id="game" class="joining">
+      <canvas id="scene" aria-label="Isometric map of Giternia"></canvas>
+      <div class="shade"></div>
+      <div class="utility">
+        <button id="sound" class="icon" type="button" aria-label="Turn sound on" title="TURN SOUND ON"></button>
+        <button id="fullscreen" class="icon" type="button" aria-label="Full screen" title="FULL SCREEN"></button>
+        <button
+          id="open-settings"
+          class="icon"
+          type="button"
+          aria-label="World settings"
+          title="WORLD SETTINGS"
+        ></button>
       </div>
-      <p id="hint">Click the square to change its color.</p>
-      <p class="readout">
-        <span id="hex">#C4D298</span>
-        <span id="revision" hidden><span aria-hidden="true">/</span> <a id="commit" target="_blank" rel="noopener noreferrer"></a></span>
-      </p>
+      <div id="intro">
+        <h1><canvas id="logo" role="img" aria-label="Giternia"></canvas></h1>
+        <form id="join" class="panel" autocomplete="off" novalidate>
+          <label for="name">Character name</label>
+          <div class="name-row">
+            <input
+              id="name"
+              autocapitalize="characters"
+              pattern="[A-Z ]+"
+              title="USE LETTERS A–Z AND SPACES ONLY"
+              placeholder="Enter a name..."
+              spellcheck="false"
+              autocomplete="off"
+              required
+              maxlength="24"
+            />
+            <button type="button" class="icon" id="dice" title="RANDOM NAME" aria-label="Random name"></button>
+          </div>
+          <button id="enter" class="primary" type="submit">
+            <span>Enter world</span><canvas aria-hidden="true" data-icon="arrow"></canvas>
+          </button>
+          <button class="characters" id="choose" type="button">
+            <canvas data-icon="people" aria-hidden="true"></canvas>Existing characters
+          </button>
+        </form>
+      </div>
+      <div id="playing" hidden>
+        <button type="button" id="profile" aria-label="Switch character" title="SWITCH CHARACTER">
+          <canvas id="portrait" width="32" height="38"></canvas><span id="character-name"></span
+          ><canvas data-icon="switch"></canvas>
+        </button>
+        <div id="toolbar" role="toolbar" aria-label="Map tools"></div>
+        <div class="zoom">
+          <button type="button" id="plus" class="icon" aria-label="Zoom in" title="ZOOM IN">+</button>
+          <button type="button" id="minus" class="icon" aria-label="Zoom out" title="ZOOM OUT">−</button>
+        </div>
+        <button type="button" id="instructions" class="icon" aria-label="Controls" title="CONTROLS">?</button>
+      </div>
+      <button id="sync" type="button" title="WORLD SETTINGS">
+        <i></i><span id="status" role="status">Connecting…</span>
+      </button>
+      <p id="toast" role="status" hidden></p>
     </main>
 
-    <footer class="bar">
-      <p id="status" role="status">Changes stay in this browser and sync across its tabs.</p>
-      <div id="world-links" hidden>
-        <button class="text-button" id="refresh" type="button">Refresh</button>
-        <a id="history" target="_blank" rel="noopener noreferrer">History <span aria-hidden="true">↗</span></a>
+    <dialog id="roster" class="panel" aria-labelledby="roster-title">
+      <div class="dialog-header">
+        <h2 id="roster-title">Existing characters</h2>
+        <button class="close" type="button" aria-label="Close">×</button>
       </div>
-    </footer>
-
-    <dialog id="settings" aria-labelledby="settings-title">
+      <p>Choose a name to pick up where someone left off.</p>
+      <div id="list"></div>
+    </dialog>
+    <dialog id="controls" class="panel" aria-labelledby="controls-title">
+      <div class="dialog-header">
+        <h2 id="controls-title">Exploring Giternia</h2>
+        <button class="close" type="button" aria-label="Close">×</button>
+      </div>
+      <p>Tap a destination to walk, or move with WASD or the arrow keys.</p>
+      <p>
+        Choose a tool, then tap the ground to build. The shovel clears a tile. Select the boots or press Escape to
+        walk again.
+      </p>
+      <p>Drag to look around. Move to bring the camera back. Tap your name to switch characters.</p>
+    </dialog>
+    <dialog id="settings" class="panel" aria-labelledby="settings-title">
       <form id="connection" autocomplete="off">
         <div class="dialog-header">
-          <h2 id="settings-title">GitHub connection</h2>
+          <h2 id="settings-title">World settings</h2>
           <button class="outline close" id="close-settings" type="button" aria-label="Close">×</button>
         </div>
         <div id="connection-fields">
-          <p>Giternia reads and saves <code>world.json</code> on the branch you choose.</p>
+          <p id="source-status"></p>
+          <p>
+            <a id="history" target="_blank" rel="noopener noreferrer">World history ↗</a>
+            <button id="refresh" type="button" class="text-button">Refresh</button>
+          </p>
           <label for="repository">Repository</label>
-          <input id="repository" placeholder="owner/giternia-world" autocapitalize="none" spellcheck="false" required>
+          <input
+            id="repository"
+            placeholder="owner/giternia-world"
+            autocapitalize="none"
+            spellcheck="false"
+            required
+          />
           <label for="branch">Branch</label>
-          <input id="branch" value="main" autocapitalize="none" spellcheck="false" required>
+          <input id="branch" value="main" autocapitalize="none" spellcheck="false" required />
           <label for="token">GitHub write token <small>optional</small></label>
-          <input id="token" type="password" autocomplete="off" spellcheck="false" maxlength="2048" aria-describedby="token-help">
-          <p id="token-help">Paste a GitHub token with Contents write access or a reusable token. Leave blank to watch.</p>
+          <input
+            id="token"
+            type="password"
+            autocomplete="off"
+            spellcheck="false"
+            maxlength="2048"
+            aria-describedby="token-help"
+          />
+          <p id="token-help">
+            Paste a GitHub token with Contents write access or a reusable token. Leave blank to watch.
+          </p>
           <div class="dialog-actions">
             <button class="text-button" id="disconnect" type="button" hidden>Use local preview</button>
             <button class="primary" id="connect" type="submit">Connect</button>
@@ -58,8 +128,11 @@
         </div>
         <div id="token-result" hidden>
           <label for="reusable-token">Reusable token</label>
-          <input id="reusable-token" type="text" readonly spellcheck="false" aria-describedby="reusable-help">
-          <p id="reusable-help">Paste this into Giternia on any browser or device. Keep it private. It grants the same access as your GitHub token.</p>
+          <input id="reusable-token" type="text" readonly spellcheck="false" aria-describedby="reusable-help" />
+          <p id="reusable-help">
+            Paste this into Giternia on any browser or device. Keep it private. It grants the same access as your
+            GitHub token.
+          </p>
           <div class="dialog-actions">
             <button class="outline" id="copy-token" type="button">Copy token</button>
             <button class="primary" id="done" type="button">Done</button>

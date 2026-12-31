@@ -1,29 +1,33 @@
 # Giternia
 
-One square. Each save is a Git commit.
+[Enter Giternia](https://jamiethompson.github.io/giternia/) to wander a shared isometric pixel world. Anyone can be anyone.
 
-[Open Giternia](https://jamiethompson.github.io/giternia/). The square loads automatically from [world.json](https://github.com/jamiethompson/giternia/blob/world/world.json) on the `world` branch. GitHub Pages serves the app from `main`.
+Enter a name to generate a character, roll the dice for a suggestion, or pick someone from **Existing characters**. The same name brings back the same appearance and last saved position. Names have up to 24 characters and use A–Z and spaces. Lowercase letters become uppercase and extra spaces collapse. Tap your portrait to change characters at any time.
 
-Anyone can watch. To edit, choose **Enable editing** and enter a [fine-grained GitHub token](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens#creating-a-fine-grained-personal-access-token) for this repository with **Contents: Read and write**. After connecting, use **Copy token** to save the reusable version. Paste it into the same field whenever you want to edit again.
+## Play
 
-You can take the reusable token to another browser or device. It carries the same permissions as the original GitHub token, so keep it private. Revoking the GitHub token also disables the reusable version.
+- Tap or click a destination to walk there. You can also use WASD or the arrow keys.
+- Drag the map to look around. Walking brings the camera back. Use the wheel or the + and − buttons to zoom.
+- Pick a tool, then tap a tile to place a tree, flowers, rock, lantern, campfire or path. The shovel clears a tile. Use keys 1 through 8 to select tools. Escape returns to walking.
+- Open the gear to refresh the world or see its [commit history](https://github.com/jamiethompson/giternia/commits/world/world.json).
 
-If you have an older token starting with `giternia.v1.`, paste it into Giternia in the browser profile where it was created. Giternia will offer a portable replacement.
+## How the world persists
 
-Clicking the square commits the new color. Watchers can use **Refresh** to check for updates or wait for the next poll. GitHub can cache public reads for up to a minute. **History** opens the world’s commit log.
+GitHub Pages serves the game from `main`. The browser draws the landscape from a fixed seed. [world.json](https://github.com/jamiethompson/giternia/blob/world/world.json) on the `world` branch stores characters and edited tiles. The first save of an older, color-only world retains the square’s color.
+
+Play updates the screen immediately. Each tab batches the latest position per character and the final edit per tile. Automatic saves target 1.2 seconds of idle time or 6 seconds of continuous play, with at least 5 seconds between routine writes. The browser also attempts a save when the tab is hidden. Unsent actions stay in tab storage across reloads until GitHub confirms them.
+
+Each save sends a commit through the GitHub Contents API. If another player committed first, Giternia reads the new file and replays the batch. Separate edits coexist. For competing edits to one tile or moves of one character, the last successful write wins. An active connected tab checks for changes about every 15 seconds when idle. Visitors without write access check about once a minute and play in their own tab.
+
+The game has no player accounts or ownership checks. A GitHub credential controls writes to the repository. A reusable token carries the same permissions as the original token. Any credential served with a public site is available to visitors. Displaying settings in uppercase leaves their actual values intact.
 
 ## Run locally
 
-Run `python3 -m http.server 8000 --bind 127.0.0.1` and open [localhost](http://127.0.0.1:8000). It opens the same shared world. Use [local preview](http://127.0.0.1:8000/?preview=1) for changes that stay in your browser.
+Run `python3 -m http.server 8000 --bind 127.0.0.1` from the repository root.
 
-### Enable editing at startup
+- [Local preview](http://127.0.0.1:8000/?preview=1) keeps a separate sandbox in this browser and makes no GitHub requests.
+- [Shared world](http://127.0.0.1:8000/) uses the same connection as the published game.
 
-On localhost, put the reusable token from **Copy token** in `startup.local.json` beside `index.html` and reload. Create the file if needed.
+Run `node --test tests/world.test.mjs` with a recent Node.js installation to test names, migration, batching, and conflict handling.
 
-```json
-{
-  "browserToken": ""
-}
-```
-
-Git ignores this file. Keep it private and serve the folder on the loopback address above. Giternia loads it only for the default repository and `world` branch on localhost. Clear the value to start in viewer mode again.
+The interface uses [Jersey 10](assets/Jersey-10-LICENSE.txt), distributed under the SIL Open Font License.
