@@ -1,0 +1,13 @@
+# Giternia
+
+One square. Each save is a Git commit.
+
+[Open Giternia](https://jamiethompson.github.io/giternia/). The square loads automatically from [world.json](https://github.com/jamiethompson/giternia/blob/world/world.json) on the `world` branch. GitHub Pages serves the app from `main`.
+
+Anyone can watch. To edit, choose **Enable editing** and enter a [fine-grained GitHub token](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens#creating-a-fine-grained-personal-access-token) for this repository with **Contents: Read and write**. The app keeps the token in memory until you reload or change the connection.
+
+Clicking the square commits the new color. Watchers can use **Refresh** to see it immediately or wait for the next poll. **History** opens the world’s commit log.
+
+## Run locally
+
+Run `python3 -m http.server 8000 --bind 127.0.0.1` and open [localhost](http://127.0.0.1:8000). It opens the same shared world. Use [local preview](http://127.0.0.1:8000/?preview=1) for changes that stay in your browser.

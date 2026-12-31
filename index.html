@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <title>Giternia</title>
+    <link rel="stylesheet" href="./styles.css">
+    <script src="./giternia.js" type="module"></script>
+  </head>
+  <body>
+    <header class="bar">
+      <div class="mode"><span class="indicator" aria-hidden="true"></span><span id="mode">Local preview</span></div>
+      <button class="outline" id="open-settings" type="button">Connect GitHub <span aria-hidden="true">↗</span></button>
+    </header>
+
+    <main>
+      <h1>Giternia</h1>
+      <div class="stage">
+        <div class="frame">
+          <button id="square" type="button" aria-describedby="hint" aria-label="Change the square’s color"></button>
+        </div>
+      </div>
+      <p id="hint">Click the square to change its color.</p>
+      <p class="readout">
+        <span id="hex">#C4D298</span>
+        <span id="revision" hidden><span aria-hidden="true">/</span> <a id="commit" target="_blank" rel="noopener noreferrer"></a></span>
+      </p>
+    </main>
+
+    <footer class="bar">
+      <p id="status" role="status">Changes stay in this browser and sync across its tabs.</p>
+      <div id="world-links" hidden>
+        <button class="text-button" id="refresh" type="button">Refresh</button>
+        <a id="history" target="_blank" rel="noopener noreferrer">History <span aria-hidden="true">↗</span></a>
+      </div>
+    </footer>
+
+    <dialog id="settings" aria-labelledby="settings-title">
+      <form id="connection" autocomplete="off">
+        <div class="dialog-header">
+          <h2 id="settings-title">GitHub connection</h2>
+          <button class="outline close" id="close-settings" type="button" aria-label="Close">×</button>
+        </div>
+        <p>Giternia reads and saves <code>world.json</code> on the branch you choose.</p>
+        <label for="repository">Repository</label>
+        <input id="repository" placeholder="owner/giternia-world" autocapitalize="none" spellcheck="false" required>
+        <label for="branch">Branch</label>
+        <input id="branch" value="main" autocapitalize="none" spellcheck="false" required>
+        <label for="token">GitHub write token <small>optional</small></label>
+        <input id="token" type="password" autocomplete="off" spellcheck="false" aria-describedby="token-help">
+        <p id="token-help">Leave blank to watch a public repository. To edit, use a token with Contents write access to this repository. Giternia forgets it when you reload.</p>
+        <div class="dialog-actions">
+          <button class="text-button" id="disconnect" type="button" hidden>Use local preview</button>
+          <button class="primary" type="submit">Connect</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>
