@@ -430,11 +430,64 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 
-const query = new URLSearchParams(window.location.search);
-const customRepository = parseRepository(query.get("repo") ?? "");
-if (query.get("preview") === "1") {
-  render();
-} else {
-  const branch = query.get("branch")?.trim() || (customRepository ? "main" : defaultBranch);
-  void connect(customRepository ?? defaultRepository, branch);
+async function loadLocalToken() {
+  const response = await fetch("./startup.local.json", {
+    cache: "no-store",
+    mode: "same-origin",
+    redirect: "error",
+    signal: AbortSignal.timeout(5000),
+  });
+  if (response.status === 404) return "";
+  if (!response.ok) throw new Error("Local settings unavailable");
+  const { browserToken } = await response.json();
+  const value = browserToken.trim();
+  if (!value) return "";
+  const { token } = await openReusableToken(value, defaultRepository);
+  return token;
 }
+
+async function start() {
+  const query = new URLSearchParams(window.location.search);
+  if (query.get("preview") === "1") {
+    render();
+    return;
+  }
+
+  const customRepository = parseRepository(query.get("repo") ?? "");
+  const repository = customRepository ?? defaultRepository;
+  const branch = query.get("branch")?.trim() || (customRepository ? "main" : defaultBranch);
+  const local = ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname);
+  if (!local || repository !== defaultRepository || branch !== defaultBranch) {
+    return connect(repository, branch);
+  }
+
+  let token = "";
+  let warning = "";
+  square.disabled = true;
+  element("open-settings").disabled = true;
+  try {
+    token = await loadLocalToken();
+  } catch {
+    warning = "Check the browser token in startup.local.json.";
+  } finally {
+    square.disabled = false;
+    element("open-settings").disabled = false;
+  }
+
+  if (token) {
+    const loading = connect(repository, branch, token);
+    const current = connection;
+    await loading;
+    if (connection !== current || ![401, 403].includes(current.error?.status) || current.retryAt) return;
+    warning = "GitHub rejected the token in startup.local.json.";
+  }
+
+  const loading = connect(repository, branch);
+  const viewer = connection;
+  await loading;
+  if (warning && connection === viewer && !viewer.error) {
+    status.textContent = warning + " Viewing without editing.";
+  }
+}
+
+void start();

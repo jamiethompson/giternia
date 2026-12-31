@@ -15,3 +15,15 @@ Clicking the square commits the new color. Watchers can use **Refresh** to check
 ## Run locally
 
 Run `python3 -m http.server 8000 --bind 127.0.0.1` and open [localhost](http://127.0.0.1:8000). It opens the same shared world. Use [local preview](http://127.0.0.1:8000/?preview=1) for changes that stay in your browser.
+
+### Enable editing at startup
+
+On localhost, put the reusable token from **Copy token** in `startup.local.json` beside `index.html` and reload. Create the file if needed.
+
+```json
+{
+  "browserToken": ""
+}
+```
+
+Git ignores this file. Keep it private and serve the folder on the loopback address above. Giternia loads it only for the default repository and `world` branch on localhost. Clear the value to start in viewer mode again.
