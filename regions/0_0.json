@@ -1,1 +1,1 @@
-[{"i":1,"j":-1,"kind":"flowers"},{"i":-1,"j":0,"kind":"flowers"},{"i":-3,"j":-2,"kind":"flowers"},{"i":-1,"j":-4,"kind":"flowers"},{"i":3,"j":2,"kind":"flowers"},{"i":1,"j":2,"kind":"flowers"},{"i":1,"j":3,"kind":"flowers"}]
+[{"i":1,"j":-1,"kind":"flowers"},{"i":-1,"j":0,"kind":"flowers"},{"i":-3,"j":-2,"kind":"flowers"},{"i":-1,"j":-4,"kind":"flowers"},{"i":3,"j":2,"kind":"flowers"},{"i":1,"j":2,"kind":"flowers"},{"i":1,"j":3,"kind":"flowers"},{"i":3,"j":-1,"kind":"erase"},{"i":-2,"j":-6,"kind":"erase"},{"i":-4,"j":0,"kind":"erase"},{"i":6,"j":1,"kind":"erase"}]
